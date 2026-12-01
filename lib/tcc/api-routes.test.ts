@@ -27,6 +27,17 @@ import * as projectRoutes from "@/app/api/tcc/projects/route";
 import * as projectItemRoutes from "@/app/api/tcc/projects/[projectId]/route";
 import * as authorRoutes from "@/app/api/tcc/projects/[projectId]/authors/route";
 import * as memberRoutes from "@/app/api/tcc/projects/[projectId]/members/route";
+import * as sectionListRoutes from "@/app/api/tcc/projects/[projectId]/sections/route";
+import * as fileListRoutes from "@/app/api/tcc/projects/[projectId]/files/route";
+import * as sectionRoutes from "@/app/api/tcc/sections/[sectionId]/route";
+import * as sectionVersionRoutes from "@/app/api/tcc/sections/[sectionId]/versions/route";
+import * as sectionVersionItemRoutes from "@/app/api/tcc/sections/[sectionId]/versions/[versionId]/route";
+import * as sectionVersionRestoreRoutes from "@/app/api/tcc/sections/[sectionId]/versions/[versionId]/restore/route";
+import * as sectionCommentRoutes from "@/app/api/tcc/sections/[sectionId]/comments/route";
+import * as sectionCommentItemRoutes from "@/app/api/tcc/sections/[sectionId]/comments/[commentId]/route";
+import * as fileRoutes from "@/app/api/tcc/files/[fileId]/route";
+import { tccErrorResponse } from "./api";
+import { TccApiError } from "./errors";
 
 const routeContext = {
   params: { modelId: "model-a", versionId: "version-a", projectId: "project-a" },
@@ -144,6 +155,121 @@ const protectedHandlers: Array<[string, () => Promise<Response>]> = [
         routeContext,
       ),
   ],
+  [
+    "GET /api/tcc/projects/[projectId]/sections",
+    () =>
+      sectionListRoutes.GET(
+        request("GET", "/api/tcc/projects/project-a/sections"),
+        routeContext,
+      ),
+  ],
+  [
+    "GET /api/tcc/projects/[projectId]/files",
+    () =>
+      fileListRoutes.GET(
+        request("GET", "/api/tcc/projects/project-a/files"),
+        routeContext,
+      ),
+  ],
+  [
+    "POST /api/tcc/projects/[projectId]/files",
+    () =>
+      fileListRoutes.POST(
+        request("POST", "/api/tcc/projects/project-a/files"),
+        routeContext,
+      ),
+  ],
+  [
+    "GET /api/tcc/sections/[sectionId]",
+    () =>
+      sectionRoutes.GET(
+        request("GET", "/api/tcc/sections/section-a"),
+        { params: { sectionId: "section-a" } },
+      ),
+  ],
+  [
+    "PATCH /api/tcc/sections/[sectionId]",
+    () =>
+      sectionRoutes.PATCH(
+        request("PATCH", "/api/tcc/sections/section-a"),
+        { params: { sectionId: "section-a" } },
+      ),
+  ],
+  [
+    "GET /api/tcc/sections/[sectionId]/versions",
+    () =>
+      sectionVersionRoutes.GET(
+        request("GET", "/api/tcc/sections/section-a/versions"),
+        { params: { sectionId: "section-a" } },
+      ),
+  ],
+  [
+    "POST /api/tcc/sections/[sectionId]/versions",
+    () =>
+      sectionVersionRoutes.POST(
+        request("POST", "/api/tcc/sections/section-a/versions"),
+        { params: { sectionId: "section-a" } },
+      ),
+  ],
+  [
+    "GET /api/tcc/sections/[sectionId]/versions/[versionId]",
+    () =>
+      sectionVersionItemRoutes.GET(
+        request("GET", "/api/tcc/sections/section-a/versions/version-a"),
+        { params: { sectionId: "section-a", versionId: "version-a" } },
+      ),
+  ],
+  [
+    "POST /api/tcc/sections/[sectionId]/versions/[versionId]/restore",
+    () =>
+      sectionVersionRestoreRoutes.POST(
+        request(
+          "POST",
+          "/api/tcc/sections/section-a/versions/version-a/restore",
+        ),
+        { params: { sectionId: "section-a", versionId: "version-a" } },
+      ),
+  ],
+  [
+    "GET /api/tcc/sections/[sectionId]/comments",
+    () =>
+      sectionCommentRoutes.GET(
+        request("GET", "/api/tcc/sections/section-a/comments"),
+        { params: { sectionId: "section-a" } },
+      ),
+  ],
+  [
+    "POST /api/tcc/sections/[sectionId]/comments",
+    () =>
+      sectionCommentRoutes.POST(
+        request("POST", "/api/tcc/sections/section-a/comments"),
+        { params: { sectionId: "section-a" } },
+      ),
+  ],
+  [
+    "PATCH /api/tcc/sections/[sectionId]/comments/[commentId]",
+    () =>
+      sectionCommentItemRoutes.PATCH(
+        request("PATCH", "/api/tcc/sections/section-a/comments/comment-a"),
+        { params: { sectionId: "section-a", commentId: "comment-a" } },
+      ),
+  ],
+  [
+    "DELETE /api/tcc/sections/[sectionId]/comments/[commentId]",
+    () =>
+      sectionCommentItemRoutes.DELETE(
+        request("DELETE", "/api/tcc/sections/section-a/comments/comment-a"),
+        { params: { sectionId: "section-a", commentId: "comment-a" } },
+      ),
+  ],
+  [
+    "GET /api/tcc/files/[fileId]",
+    () =>
+      fileRoutes.GET(
+        request("GET", "/api/tcc/files/file-a"),
+        { params: { fileId: "file-a" } },
+      ),
+  ],
 ];
 
 describe("autenticação das rotas HTTP TCC", () => {
@@ -159,5 +285,22 @@ describe("autenticação das rotas HTTP TCC", () => {
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Não autorizado." });
+  });
+});
+
+describe("conflitos de revisão da API TCC", () => {
+  it("responde 409 incluindo o estado atual da seção", async () => {
+    const currentSection = { id: "section-a", revisaoAtual: 4 };
+    const response = tccErrorResponse(
+      new TccApiError(409, "A seção foi alterada por outra pessoa.", {
+        estadoAtual: currentSection,
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: "A seção foi alterada por outra pessoa.",
+      estadoAtual: currentSection,
+    });
   });
 });

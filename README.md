@@ -39,11 +39,42 @@ validado e versionado.
 ### Etapas
 
 - **Etapas 1 a 4:** concluídas e em commits.
-- **Etapa 5:** próxima etapa; ainda não iniciada.
+- **Etapa 5:** APIs de seções, versões, comentários e arquivos implementadas
+  neste worktree, aguardando aprovação.
 - **Etapas 6 a 10:** planejadas.
 
-O escopo atual permanece nas etapas concluídas; esta documentação não antecipa
-nem implementa o trabalho da Etapa 5.
+A Etapa 5 não inclui telas ou componentes React. A Etapa 6 não foi iniciada e
+depende de aprovação explícita.
+
+### APIs da Etapa 5
+
+- `GET /api/tcc/projects/:projectId/sections` consulta a árvore; `GET` e
+  `PATCH /api/tcc/sections/:sectionId` consultam ou atualizam uma seção.
+- Atualizações exigem `revisaoEsperada`; divergências retornam `409` com
+  `estadoAtual`, sem substituir a revisão concorrente.
+- `/api/tcc/sections/:sectionId/versions` lista ou cria snapshots; a rota de
+  versão consulta snapshots e `/restore` restaura com snapshot de segurança.
+- `/api/tcc/sections/:sectionId/comments` e `/:commentId` gerenciam comentários
+  gerais ou ancorados por `blockId`.
+- `/api/tcc/projects/:projectId/files` lista e recebe uploads multipart; os
+  arquivos podem ser lidos por `/api/tcc/files/:fileId` (`?metadata=1` retorna
+  apenas metadados). O limite padrão de arquivo é 10 MiB e pode ser ajustado
+  por `TCC_FILE_MAX_SIZE_BYTES` até 50 MiB. O corpo multipart aceita esse limite
+  mais 64 KiB de overhead; a aplicação conta os bytes efetivamente recebidos e
+  interrompe o stream ao exceder o teto.
+
+As rotas exigem sessão e verificam a associação ativa e o papel do membro no
+projeto. O storage privado usa `.data/tcc-files` por padrão; `TCC_FILE_STORAGE_PATH`
+pode indicar outro diretório privado fora de `public/`; diretórios públicos,
+symlinks para `public/`, a raiz do projeto e a raiz do sistema são rejeitados.
+Arquivos DOCX são verificados como pacotes OOXML (incluindo relacionamentos e
+XML do documento), além da validação de MIME e tamanho.
+
+Em produção, configure também o proxy/ingress para aceitar no máximo o maior
+limite configurado mais 64 KiB de overhead e para rejeitar corpos maiores antes
+de encaminhá-los à aplicação. Por exemplo, com o limite máximo da aplicação de
+50 MiB, use um limite de corpo de pelo menos 50 MiB + 64 KiB (como `51m` no
+Nginx). O limite da aplicação continua ativo independentemente do proxy.
 
 ## Requisitos
 
@@ -80,6 +111,8 @@ Configure-as no arquivo `.env` local. Não versione credenciais:
 | `LEMBRETE_EMAIL_DESTINO` | Destinatário configurado para lembretes. |
 | `CRON_SECRET` | Segredo usado para proteger a execução do cron de lembretes. |
 | `TCC_MODEL_MANAGER_IDS` | IDs de usuários autorizados a administrar modelos institucionais, separados por vírgula. Se estiver vazia ou ausente, ninguém recebe essa permissão (*deny-by-default*). |
+| `TCC_FILE_STORAGE_PATH` | Diretório privado para arquivos do TCC; por padrão, `.data/tcc-files`. Não pode apontar para `public/`, symlink público, raiz do projeto ou raiz do sistema. |
+| `TCC_FILE_MAX_SIZE_BYTES` | Tamanho máximo por arquivo em bytes; padrão 10 MiB, mínimo 1 byte e máximo configurável 50 MiB. O corpo multipart recebe mais 64 KiB para overhead. |
 
 Os valores de exemplo estão em [.env.example](./.env.example). Nunca use
 credenciais de exemplo em produção.

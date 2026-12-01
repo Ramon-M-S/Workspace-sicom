@@ -43,8 +43,11 @@ export function tccErrorResponse(error: unknown): NextResponse {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
   if (error instanceof TccApiError) {
+    const body = error.details
+      ? { ...error.details, error: error.message }
+      : { error: error.message };
     return NextResponse.json(
-      { error: error.message },
+      body,
       { status: error.status },
     );
   }

@@ -4,6 +4,14 @@ import {
   institutionalModelDefinitionSchema,
   versionStatusSchema,
 } from "./model-definition.schema";
+import {
+  EscopoComentarioSecaoTcc,
+  EstadoAncoraComentarioSecaoTcc,
+  ModoSecaoTcc,
+  StatusSecaoTcc,
+} from "../generated/prisma/enums";
+import { editorDocumentSchema } from "./editor-document.schema";
+import { TCC_FILE_MAX_SIZE_BYTES } from "./file-config";
 import { safeJsonSchema } from "./safe-json";
 
 const optionalText = (max: number) =>
@@ -249,7 +257,172 @@ export const replaceMembersInputSchema = safeJsonSchema(
     }),
 );
 
+const optionalIsoDate = z.string().datetime({ offset: true }).nullable().optional();
+
+export const updateSectionInputSchema = safeJsonSchema(
+  z
+    .object({
+      revisaoEsperada: z.number().int().min(0),
+      titulo: z.string().trim().min(1).max(200).optional(),
+      categoria: z.string().trim().min(1).max(120).optional(),
+      modo: z.nativeEnum(ModoSecaoTcc).optional(),
+      conteudoJson: editorDocumentSchema.optional(),
+      status: z.nativeEnum(StatusSecaoTcc).optional(),
+      concluida: z.boolean().optional(),
+      dataInicioPrevista: optionalIsoDate,
+      dataEntregaPrevista: optionalIsoDate,
+    })
+    .strict()
+    .refine(
+      (data) =>
+        Object.keys(data).some((key) => key !== "revisaoEsperada"),
+      { message: "Informe ao menos um campo para atualizar a seção." },
+    ),
+);
+
+export const createSectionVersionInputSchema = safeJsonSchema(
+  z
+    .object({ resumo: z.string().trim().max(500).nullable().optional() })
+    .strict(),
+);
+
+export const restoreSectionVersionInputSchema = safeJsonSchema(
+  z
+    .object({
+      revisaoEsperada: z.number().int().min(0),
+      resumo: z.string().trim().max(500).nullable().optional(),
+    })
+    .strict(),
+);
+
+const sectionCommentFields = {
+  escopo: z.nativeEnum(EscopoComentarioSecaoTcc),
+  blockId: z.string().trim().min(1).max(120).nullable().optional(),
+  trechoCitado: z.string().trim().min(1).max(2_000).nullable().optional(),
+  offsetInicio: z.number().int().min(0).nullable().optional(),
+  offsetFim: z.number().int().min(0).nullable().optional(),
+};
+
+export const createSectionCommentInputSchema = safeJsonSchema(
+  z
+    .object({
+      ...sectionCommentFields,
+      conteudo: z.string().trim().min(1).max(5_000),
+    })
+    .strict()
+    .superRefine((data, context) => {
+      if (data.escopo === EscopoComentarioSecaoTcc.GERAL) {
+        for (const field of [
+          "blockId",
+          "trechoCitado",
+          "offsetInicio",
+          "offsetFim",
+        ] as const) {
+          if (data[field] !== undefined && data[field] !== null) {
+            context.addIssue({
+              code: "custom",
+              path: [field],
+              message: "Comentários gerais não possuem âncora de trecho.",
+            });
+          }
+        }
+      } else if (!data.blockId) {
+        context.addIssue({
+          code: "custom",
+          path: ["blockId"],
+          message: "Comentário de trecho exige blockId.",
+        });
+      }
+      if (
+        data.offsetInicio != null &&
+        data.offsetFim != null &&
+        data.offsetFim < data.offsetInicio
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["offsetFim"],
+          message: "offsetFim deve ser maior ou igual a offsetInicio.",
+        });
+      }
+    }),
+);
+
+export const updateSectionCommentInputSchema = safeJsonSchema(
+  z
+    .object({
+      conteudo: z.string().trim().min(1).max(5_000).optional(),
+      resolvido: z.boolean().optional(),
+      estadoAncora: z.nativeEnum(EstadoAncoraComentarioSecaoTcc).optional(),
+      blockId: z.string().trim().min(1).max(120).nullable().optional(),
+      trechoCitado: z.string().trim().min(1).max(2_000).nullable().optional(),
+      offsetInicio: z.number().int().min(0).nullable().optional(),
+      offsetFim: z.number().int().min(0).nullable().optional(),
+    })
+    .strict()
+    .refine((data) => Object.keys(data).length > 0, {
+      message: "Informe ao menos um campo para atualizar o comentário.",
+    })
+    .superRefine((data, context) => {
+      if (
+        data.offsetInicio != null &&
+        data.offsetFim != null &&
+        data.offsetFim < data.offsetInicio
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["offsetFim"],
+          message: "offsetFim deve ser maior ou igual a offsetInicio.",
+        });
+      }
+    }),
+);
+
+export const uploadTccFileMetadataInputSchema = safeJsonSchema(
+  z
+    .object({
+      secaoId: z.string().trim().min(1).max(128).nullable().optional(),
+      categoria: z.enum([
+        "IMAGEM_CONTEUDO",
+        "ANEXO_DOCUMENTO",
+        "REFERENCIA",
+      ]),
+    })
+    .strict(),
+);
+
+export const uploadTccFileInputSchema = safeJsonSchema(
+  z
+    .object({
+      secaoId: z.string().trim().min(1).max(128).nullable().optional(),
+      categoria: z.enum([
+        "IMAGEM_CONTEUDO",
+        "ANEXO_DOCUMENTO",
+        "REFERENCIA",
+      ]),
+      nomeOriginal: z.string().trim().min(1).max(255),
+      mimeType: z.string().trim().min(1).max(120),
+      tamanhoBytes: z.number().int().positive().max(TCC_FILE_MAX_SIZE_BYTES),
+    })
+    .strict()
+    .superRefine((data, context) => {
+      if (data.categoria === "IMAGEM_CONTEUDO" && !data.mimeType.startsWith("image/")) {
+        context.addIssue({
+          code: "custom",
+          path: ["mimeType"],
+          message: "A categoria de imagem exige um tipo MIME de imagem.",
+        });
+      }
+    }),
+);
+
 export type CreateProjectInput = z.infer<typeof createProjectInputSchema>;
 export type AuthorInput = z.infer<typeof authorInputSchema>;
 export type InitialMemberInput = z.infer<typeof initialMemberSchema>;
 export type ProjectMemberInput = z.infer<typeof projectMemberSchema>;
+export type UpdateSectionInput = z.infer<typeof updateSectionInputSchema>;
+export type CreateSectionCommentInput = z.infer<
+  typeof createSectionCommentInputSchema
+>;
+export type UpdateSectionCommentInput = z.infer<
+  typeof updateSectionCommentInputSchema
+>;

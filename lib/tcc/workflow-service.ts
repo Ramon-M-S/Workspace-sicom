@@ -96,7 +96,7 @@ function evaluateProjectReadiness(
   });
 }
 
-async function getWorkflowState(
+export async function getWorkflowState(
   client: TccDbClient,
   sectionIds: string[],
 ): Promise<TccProjectWorkflowState> {

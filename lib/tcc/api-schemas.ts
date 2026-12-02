@@ -19,6 +19,18 @@ const optionalText = (max: number) =>
 const dateTime = z.string().datetime({ offset: true });
 
 export const tccResourceIdSchema = z.string().min(1).max(128);
+export const tccExportQuerySchema = z
+  .object({
+    format: z.enum(["json", "md", "docx"]).default("json"),
+    mode: z.enum(["draft", "official"]).default("draft"),
+  })
+  .strict();
+export const tccConsolidatedQuerySchema = z
+  .object({
+    mode: z.enum(["draft", "official"]).default("draft"),
+  })
+  .strict();
+export const tccNoQueryParamsSchema = z.object({}).strict();
 
 export const projectTransitionInputSchema = safeJsonSchema(
   z.discriminatedUnion("acao", [

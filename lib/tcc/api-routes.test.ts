@@ -31,6 +31,8 @@ import * as sectionListRoutes from "@/app/api/tcc/projects/[projectId]/sections/
 import * as fileListRoutes from "@/app/api/tcc/projects/[projectId]/files/route";
 import * as readinessRoutes from "@/app/api/tcc/projects/[projectId]/readiness/route";
 import * as projectTransitionRoutes from "@/app/api/tcc/projects/[projectId]/transitions/route";
+import * as consolidatedRoutes from "@/app/api/tcc/projects/[projectId]/consolidated/route";
+import * as exportRoutes from "@/app/api/tcc/projects/[projectId]/export/route";
 import * as sectionRoutes from "@/app/api/tcc/sections/[sectionId]/route";
 import * as sectionVersionRoutes from "@/app/api/tcc/sections/[sectionId]/versions/route";
 import * as sectionVersionItemRoutes from "@/app/api/tcc/sections/[sectionId]/versions/[versionId]/route";
@@ -180,6 +182,22 @@ const protectedHandlers: Array<[string, () => Promise<Response>]> = [
         request("GET", "/api/tcc/projects/project-a/readiness"),
         routeContext,
       ),
+  ],
+  [
+      "GET /api/tcc/projects/[projectId]/consolidated",
+      () =>
+        consolidatedRoutes.GET(
+          request("GET", "/api/tcc/projects/project-a/consolidated"),
+          routeContext,
+        ),
+  ],
+  [
+      "GET /api/tcc/projects/[projectId]/export",
+      () =>
+        exportRoutes.GET(
+          request("GET", "/api/tcc/projects/project-a/export"),
+          routeContext,
+        ),
   ],
   [
     "POST /api/tcc/projects/[projectId]/transitions",

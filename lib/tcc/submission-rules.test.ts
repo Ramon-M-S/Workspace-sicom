@@ -129,6 +129,39 @@ describe("regras declarativas de prontidão da submissão", () => {
     });
   });
 
+  it("não exige subseções de uma seção-pai não aplicável", () => {
+    const snapshot = createSnapshot([
+      {
+        key: "secao-condicional",
+        title: "Seção condicional",
+        category: "texto",
+        mode: "manual",
+        required: true,
+        when: { op: "exists", path: "project.subtitle" },
+        numbered: true,
+        order: 1,
+        subsections: [
+          {
+            key: "subsecao-obrigatoria",
+            title: "Subseção obrigatória",
+            category: "texto",
+            mode: "manual",
+            required: true,
+            numbered: true,
+            order: 1,
+            subsections: [],
+          },
+        ],
+      },
+    ]);
+
+    const result = evaluateSubmissionReadiness(createInput(snapshot));
+
+    expect(result.apto).toBe(true);
+    expect(result.pendencias).toEqual([]);
+    expect(result.secoes[0].subsecoes[0].aplicavel).toBe(false);
+  });
+
   it("considera apto o projeto que cumpre os critérios configurados", () => {
     const snapshot = createSnapshot([
       {

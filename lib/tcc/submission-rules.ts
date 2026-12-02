@@ -205,6 +205,7 @@ export function evaluateSubmissionReadiness(
   const visit = (
     definitions: SectionDefinition[],
     parentId: string | null,
+    parentApplicable = true,
   ): SubmissionSectionResult[] => {
     const actual = byParent.get(parentId) ?? [];
     const orderedDefinitions = [...definitions].sort(
@@ -213,8 +214,9 @@ export function evaluateSubmissionReadiness(
     const results = orderedDefinitions.map((definition, index) => {
       const section = actual[index] ?? null;
       const aplicavel =
-        definition.when === undefined ||
-        evaluateCondition(definition.when, renderData);
+        parentApplicable &&
+        (definition.when === undefined ||
+          evaluateCondition(definition.when, renderData));
       const required = definition.required && aplicavel;
       const pendencias: SubmissionIssue[] = [];
       const addIssue = (
@@ -305,6 +307,7 @@ export function evaluateSubmissionReadiness(
       const subsections = visit(
         definition.subsections,
         section?.id ?? `missing:${definition.key}`,
+        aplicavel,
       );
       const conteudoValido = parsedDocument?.success === true;
       const referenciasValidas = referenceIds.every((fileId) =>

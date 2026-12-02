@@ -18,6 +18,26 @@ const optionalText = (max: number) =>
   z.string().trim().max(max).nullable().optional();
 const dateTime = z.string().datetime({ offset: true });
 
+export const tccResourceIdSchema = z.string().min(1).max(128);
+
+export const projectTransitionInputSchema = safeJsonSchema(
+  z.discriminatedUnion("acao", [
+    z.object({ acao: z.literal("SUBMETER_PARA_REVISAO") }).strict(),
+    z
+      .object({
+        acao: z.literal("DEVOLVER_PARA_AJUSTES"),
+        justificativa: z.string().trim().min(1).max(400),
+      })
+      .strict(),
+    z
+      .object({
+        acao: z.literal("APROVAR"),
+        justificativa: z.string().trim().min(1).max(400).optional(),
+      })
+      .strict(),
+  ]),
+);
+
 export const modelListQuerySchema = z
   .object({
     ativo: z.enum(["true", "false"]).optional(),

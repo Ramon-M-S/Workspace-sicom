@@ -29,6 +29,8 @@ import * as authorRoutes from "@/app/api/tcc/projects/[projectId]/authors/route"
 import * as memberRoutes from "@/app/api/tcc/projects/[projectId]/members/route";
 import * as sectionListRoutes from "@/app/api/tcc/projects/[projectId]/sections/route";
 import * as fileListRoutes from "@/app/api/tcc/projects/[projectId]/files/route";
+import * as readinessRoutes from "@/app/api/tcc/projects/[projectId]/readiness/route";
+import * as projectTransitionRoutes from "@/app/api/tcc/projects/[projectId]/transitions/route";
 import * as sectionRoutes from "@/app/api/tcc/sections/[sectionId]/route";
 import * as sectionVersionRoutes from "@/app/api/tcc/sections/[sectionId]/versions/route";
 import * as sectionVersionItemRoutes from "@/app/api/tcc/sections/[sectionId]/versions/[versionId]/route";
@@ -172,6 +174,22 @@ const protectedHandlers: Array<[string, () => Promise<Response>]> = [
       ),
   ],
   [
+    "GET /api/tcc/projects/[projectId]/readiness",
+    () =>
+      readinessRoutes.GET(
+        request("GET", "/api/tcc/projects/project-a/readiness"),
+        routeContext,
+      ),
+  ],
+  [
+    "POST /api/tcc/projects/[projectId]/transitions",
+    () =>
+      projectTransitionRoutes.POST(
+        request("POST", "/api/tcc/projects/project-a/transitions"),
+        routeContext,
+      ),
+  ],
+  [
     "POST /api/tcc/projects/[projectId]/files",
     () =>
       fileListRoutes.POST(
@@ -285,6 +303,29 @@ describe("autenticação das rotas HTTP TCC", () => {
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Não autorizado." });
+  });
+});
+
+describe("validação da rota de transição de projetos TCC", () => {
+  it("responde 400 para payload de transição inválido", async () => {
+    authMock.getUsuarioLogado.mockResolvedValue("user-a");
+    const response = await projectTransitionRoutes.POST(
+      new Request(
+        "http://localhost/api/tcc/projects/project-a/transitions",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ acao: "TRANSICAO_INVALIDA" }),
+        },
+      ),
+      routeContext,
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "Dados inválidos.",
+      details: expect.any(Object),
+    });
   });
 });
 

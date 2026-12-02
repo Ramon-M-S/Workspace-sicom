@@ -15,6 +15,7 @@ import {
 } from "./api-schemas";
 import { toPrismaJsonObject } from "./prisma-json";
 import { buildSectionTree } from "./project-service";
+import { assertTccProjectSectionsEditable } from "./workflow-service";
 
 type TccDbClient = Prisma.TransactionClient | typeof prisma;
 
@@ -132,6 +133,10 @@ export async function updateTccSection(
   const data = updateSectionInputSchema.parse(input);
   return prisma.$transaction(async (tx) => {
     const current = await loadSection(tx, sectionId, userId, "EDIT_SECTIONS");
+    if (current.revisaoAtual !== data.revisaoEsperada) {
+      return currentSectionOrConflict(tx, sectionId);
+    }
+    await assertTccProjectSectionsEditable(tx, current.projetoId);
     if (
       data.dataInicioPrevista !== undefined &&
       data.dataEntregaPrevista !== undefined &&
@@ -328,6 +333,10 @@ export async function restoreTccSectionVersion(
   const data = restoreSectionVersionInputSchema.parse(input);
   return prisma.$transaction(async (tx) => {
     const current = await loadSection(tx, sectionId, userId, "EDIT_SECTIONS");
+    if (current.revisaoAtual !== data.revisaoEsperada) {
+      return currentSectionOrConflict(tx, sectionId);
+    }
+    await assertTccProjectSectionsEditable(tx, current.projetoId);
     const version = await tx.versaoSecaoTcc.findFirst({
       where: { id: versionId, secaoId: sectionId },
     });

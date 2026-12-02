@@ -146,6 +146,11 @@ export interface SectionDefinition {
   category: string;
   mode: SectionMode;
   required: boolean;
+  when?: Condition;
+  completion?: {
+    minimumTextCharacters?: number;
+    minimumFileReferences?: number;
+  };
   numbered: boolean;
   order: number;
   style?: string;
@@ -164,6 +169,14 @@ const sectionDefinitionSchema: z.ZodType<SectionDefinition> = z.lazy(() =>
       category: z.string().min(1).max(80),
       mode: sectionModeSchema,
       required: z.boolean(),
+      when: conditionSchema.optional(),
+      completion: z
+        .object({
+          minimumTextCharacters: z.number().int().min(0).optional(),
+          minimumFileReferences: z.number().int().min(0).optional(),
+        })
+        .strict()
+        .optional(),
       numbered: z.boolean(),
       order: z.number().int().min(0),
       style: keySchema.optional(),

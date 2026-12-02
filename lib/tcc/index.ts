@@ -7,3 +7,5 @@ export * from "./versioning";
 export * from "./editor-document.schema";
 export * from "./authorization";
 export * from "./project-service";
+export * from "./submission-rules";
+export * from "./workflow-service";

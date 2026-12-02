@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
     files: TestRecord[];
     storedFiles: Map<string, Uint8Array>;
     failNextVersionCreate: boolean;
+    simulateWorkflowTransition: "SUBMISSION" | "APPROVAL" | null;
     nextId: number;
   } = {
     section: null,
@@ -26,17 +27,27 @@ const mocks = vi.hoisted(() => {
     files: [],
     storedFiles: new Map(),
     failNextVersionCreate: false,
+    simulateWorkflowTransition: null,
     nextId: 0,
   };
 
+  let concurrentSectionCommit: TestRecord | null = null;
+  let concurrentVersionCommits: TestRecord[] = [];
   const prisma: Record<string, unknown> = {};
   const nextId = (prefix: string) => `${prefix}-${++state.nextId}`;
   prisma.$transaction = vi.fn(async (callback: (tx: unknown) => unknown) => {
     const snapshot = structuredClone(state);
+    concurrentSectionCommit = null;
+    concurrentVersionCommits = [];
     try {
       return await callback(prisma);
     } catch (error) {
       Object.assign(state, snapshot);
+      if (concurrentSectionCommit) state.section = concurrentSectionCommit;
+      state.versions.push(...concurrentVersionCommits);
+      state.simulateWorkflowTransition = null;
+      concurrentSectionCommit = null;
+      concurrentVersionCommits = [];
       throw error;
     }
   });
@@ -83,6 +94,33 @@ const mocks = vi.hoisted(() => {
         where: Record<string, unknown>;
         data: Record<string, unknown>;
       }) => {
+        const transition = state.simulateWorkflowTransition;
+        if (state.section && transition) {
+          state.simulateWorkflowTransition = null;
+          const section = state.section;
+          const eventId = `concurrent-${transition.toLowerCase()}`;
+          const origins =
+            transition === "APPROVAL"
+              ? ["MARCO_SUBMISSAO_REVISAO", "MARCO_APROVACAO"]
+              : ["MARCO_SUBMISSAO_REVISAO"];
+          for (let index = 0; index < origins.length; index += 1) {
+            const origin = origins[index];
+            const version = {
+              id: `concurrent-version-${index}`,
+              secaoId: section.id,
+              numeroVersao: state.versions.length + index + 1,
+              origem: origin,
+              resumo: `workflow:${eventId}`,
+            };
+            state.versions.push(version);
+            concurrentVersionCommits.push(version);
+          }
+          section.status =
+            transition === "APPROVAL" ? "CONCLUIDA" : "EM_REVISAO";
+          section.revisaoAtual =
+            Number(section.revisaoAtual) + origins.length;
+          concurrentSectionCommit = structuredClone(section);
+        }
         if (
           !state.section ||
           state.section.id !== where.id ||
@@ -115,7 +153,13 @@ const mocks = vi.hoisted(() => {
       const matches = state.versions.filter(
         (version) =>
           version.secaoId === where.secaoId &&
-          (where.id === undefined || version.id === where.id),
+          (where.id === undefined || version.id === where.id) &&
+          (where.origem === undefined ||
+            (typeof where.origem === "object" &&
+              where.origem !== null &&
+              "in" in where.origem &&
+              Array.isArray(where.origem.in) &&
+              where.origem.in.includes(version.origem))),
       );
       return (
         matches.sort(
@@ -123,7 +167,29 @@ const mocks = vi.hoisted(() => {
         )[0] ?? null
       );
     }),
-    findMany: vi.fn(async () => [...state.versions]),
+    findMany: vi.fn(
+      async ({ where }: { where?: Record<string, unknown> } = {}) => {
+        const sectionFilter = where?.secaoId as { in?: string[] } | undefined;
+        const originFilter = where?.origem as { in?: string[] } | undefined;
+        return state.versions
+          .filter(
+            (version) =>
+              (where?.secaoId === undefined
+                ? true
+                : sectionFilter?.in
+                  ? sectionFilter.in.includes(String(version.secaoId))
+                  : version.secaoId === where.secaoId) &&
+              (originFilter?.in
+                ? originFilter.in.includes(String(version.origem))
+                : true),
+          )
+          .sort(
+            (left, right) =>
+              String(left.secaoId).localeCompare(String(right.secaoId)) ||
+              Number(right.numeroVersao) - Number(left.numeroVersao),
+          );
+      },
+    ),
     create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
       if (state.failNextVersionCreate) {
         state.failNextVersionCreate = false;
@@ -309,6 +375,7 @@ describe("serviços de seções, comentários, versões e arquivos TCC", () => {
     mocks.state.files = [];
     mocks.state.storedFiles.clear();
     mocks.state.failNextVersionCreate = false;
+    mocks.state.simulateWorkflowTransition = null;
     mocks.state.nextId = 0;
   });
 
@@ -424,6 +491,98 @@ describe("serviços de seções, comentários, versões e arquivos TCC", () => {
     );
     expect(mocks.state.versions).toHaveLength(0);
   });
+
+  it("impede alteração de conteúdo enquanto o projeto aguarda revisão", async () => {
+    if (mocks.state.section) mocks.state.section.status = "EM_REVISAO";
+    mocks.state.versions.push({
+      id: "submission-version",
+      secaoId: "section-a",
+      numeroVersao: 1,
+      origem: "MARCO_SUBMISSAO_REVISAO",
+    });
+
+    await expect(
+      updateTccSection("owner", "section-a", {
+        revisaoEsperada: 0,
+        conteudoJson: documentWithText("Alteração durante revisão."),
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(mocks.state.section?.revisaoAtual).toBe(0);
+    expect(mocks.state.versions).toHaveLength(1);
+  });
+
+  it.each([
+    ["edição", "SUBMISSION"],
+    ["restauração", "APPROVAL"],
+  ] as const)(
+    "rejeita %s quando a transição de fluxo vence a corrida",
+    async (operation, transition) => {
+      const historicalVersion =
+        operation === "restauração"
+          ? await createTccSectionVersion("owner", "section-a", {
+              resumo: "Versão anterior",
+            })
+          : null;
+      mocks.state.simulateWorkflowTransition = transition;
+
+      const write =
+        operation === "edição"
+          ? updateTccSection("owner", "section-a", {
+              revisaoEsperada: 0,
+              conteudoJson: documentWithText("Edição atrasada."),
+            })
+          : restoreTccSectionVersion(
+              "owner",
+              "section-a",
+              historicalVersion!.id,
+              { revisaoEsperada: 0 },
+            );
+
+      await expect(write).rejects.toMatchObject({ status: 409 });
+      expect(mocks.state.section?.status).toBe(
+        transition === "APPROVAL" ? "CONCLUIDA" : "EM_REVISAO",
+      );
+      expect(mocks.state.section?.revisaoAtual).toBe(
+        transition === "APPROVAL" ? 2 : 1,
+      );
+    },
+  );
+
+  it.each(["edição", "restauração"] as const)(
+    "bloqueia %s depois da aprovação",
+    async (operation) => {
+      const historicalVersion =
+        operation === "restauração"
+          ? await createTccSectionVersion("owner", "section-a", {
+              resumo: "Versão anterior",
+            })
+          : null;
+      if (mocks.state.section) mocks.state.section.status = "CONCLUIDA";
+      mocks.state.versions.push({
+        id: "approval-version",
+        secaoId: "section-a",
+        numeroVersao: 2,
+        origem: "MARCO_APROVACAO",
+        resumo: "workflow:approval-event",
+      });
+
+      const write =
+        operation === "edição"
+          ? updateTccSection("owner", "section-a", {
+              revisaoEsperada: 0,
+              conteudoJson: documentWithText("Alteração após aprovação."),
+            })
+          : restoreTccSectionVersion(
+              "owner",
+              "section-a",
+              historicalVersion!.id,
+              { revisaoEsperada: 0 },
+            );
+
+      await expect(write).rejects.toMatchObject({ status: 409 });
+      expect(mocks.state.section?.revisaoAtual).toBe(0);
+    },
+  );
 
   it("restaura versão antiga sem destruir o conteúdo atual, guardando snapshot de segurança", async () => {
     const original = await createTccSectionVersion("owner", "section-a", {

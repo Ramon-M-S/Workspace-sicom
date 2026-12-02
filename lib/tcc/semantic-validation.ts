@@ -201,6 +201,9 @@ function collectSectionKeys(
     }
     seen.add(section.key);
     validateStyleAndSpacing(section, sectionPath, definition, issues);
+    if (section.when) {
+      validateCondition(section.when, `${sectionPath}.when`, issues);
+    }
     collectSectionKeys(
       section.subsections,
       `${sectionPath}.subsections`,

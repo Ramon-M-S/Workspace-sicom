@@ -309,6 +309,53 @@ export const replaceMembersInputSchema = safeJsonSchema(
     }),
 );
 
+export const tccProjectMembersParamsSchema = z
+  .object({ projectId: tccResourceIdSchema })
+  .strict();
+
+export const tccProjectMemberParamsSchema = z
+  .object({
+    projectId: tccResourceIdSchema,
+    memberId: tccResourceIdSchema,
+  })
+  .strict();
+
+export const tccProjectMembersQuerySchema = z
+  .object({
+    incluirInativos: z.enum(["true", "false"]).default("false"),
+  })
+  .strict();
+
+export const addProjectMemberInputSchema = safeJsonSchema(
+  z
+    .object({
+      usuarioId: z.string().trim().min(1).max(128).optional(),
+      email: z.string().trim().email().max(254).optional(),
+      papel: z.nativeEnum(PapelMembroProjetoTcc),
+    })
+    .strict()
+    .refine(
+      ({ usuarioId, email }) =>
+        (usuarioId !== undefined) !== (email !== undefined),
+      {
+        message: "Informe exatamente um entre usuarioId e email.",
+        path: ["usuarioId"],
+      },
+    ),
+);
+
+export const updateProjectMemberInputSchema = safeJsonSchema(
+  z
+    .object({
+      papel: z.nativeEnum(PapelMembroProjetoTcc).optional(),
+      ativo: z.boolean().optional(),
+    })
+    .strict()
+    .refine((value) => Object.keys(value).length > 0, {
+      message: "Informe ao menos um campo para atualizar o membro.",
+    }),
+);
+
 const optionalIsoDate = z.string().datetime({ offset: true }).nullable().optional();
 
 export const updateSectionInputSchema = safeJsonSchema(

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PapelMembroProjetoTcc } from "../generated/prisma/enums";
-import type { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { StatusVersaoModeloInstitucional } from "../generated/prisma/enums";
 import { prisma } from "../prisma";
 import { TccApiError } from "./errors";
@@ -490,49 +490,65 @@ export async function replaceTccProjectMembers(
   const { membros } = replaceMembersInputSchema.parse(input);
   const userIds = membros.map((member) => member.usuarioId);
 
-  return prisma.$transaction(async (tx) => {
-    await assertTccProjectAccess(
-      tx,
-      projectId,
-      requesterId,
-      "MANAGE_MEMBERS",
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        await assertTccProjectAccess(
+          tx,
+          projectId,
+          requesterId,
+          "MANAGE_MEMBERS",
+        );
+        const existingUsers = await tx.usuario.count({
+          where: { id: { in: userIds } },
+        });
+        if (existingUsers !== userIds.length) {
+          throw new TccApiError(
+            400,
+            "Um ou mais usuários informados não são válidos.",
+          );
+        }
+        await tx.membroProjetoTcc.updateMany({
+          where: { projetoId: projectId, ativo: true },
+          data: { ativo: false },
+        });
+        for (const member of membros) {
+          await tx.membroProjetoTcc.upsert({
+            where: {
+              projetoId_usuarioId: {
+                projetoId: projectId,
+                usuarioId: member.usuarioId,
+              },
+            },
+            create: {
+              projetoId: projectId,
+              usuarioId: member.usuarioId,
+              papel: member.papel,
+              ativo: true,
+            },
+            update: { papel: member.papel, ativo: true },
+          });
+        }
+        return tx.membroProjetoTcc.findMany({
+          where: { projetoId: projectId, ativo: true },
+          orderBy: [{ papel: "asc" }, { criadoEm: "asc" }],
+          include: {
+            usuario: { select: { id: true, nome: true, email: true } },
+          },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    const existingUsers = await tx.usuario.count({
-      where: { id: { in: userIds } },
-    });
-    if (existingUsers !== userIds.length) {
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2034"
+    ) {
       throw new TccApiError(
-        400,
-        "Um ou mais usuários informados não são válidos.",
+        409,
+        "A governança do projeto foi alterada simultaneamente. Tente novamente.",
       );
     }
-    await tx.membroProjetoTcc.updateMany({
-      where: { projetoId: projectId, ativo: true },
-      data: { ativo: false },
-    });
-    for (const member of membros) {
-      await tx.membroProjetoTcc.upsert({
-        where: {
-          projetoId_usuarioId: {
-            projetoId: projectId,
-            usuarioId: member.usuarioId,
-          },
-        },
-        create: {
-          projetoId: projectId,
-          usuarioId: member.usuarioId,
-          papel: member.papel,
-          ativo: true,
-        },
-        update: { papel: member.papel, ativo: true },
-      });
-    }
-    return tx.membroProjetoTcc.findMany({
-      where: { projetoId: projectId, ativo: true },
-      orderBy: [{ papel: "asc" }, { criadoEm: "asc" }],
-      include: {
-        usuario: { select: { id: true, nome: true, email: true } },
-      },
-    });
-  });
+    throw error;
+  }
 }

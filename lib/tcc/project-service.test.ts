@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "../generated/prisma/client";
+import { ZodError } from "zod";
 import {
   institutionalModelDefinitionSchema,
   type InstitutionalModelDefinition,
@@ -7,8 +9,41 @@ import {
   buildSectionTree,
   buildInitialSectionRecords,
   buildProjectPeople,
+  replaceTccProjectMembers,
 } from "./project-service";
 import { createProjectModelSnapshot, updateDraftVersion } from "./versioning";
+
+const mocks = vi.hoisted(() => {
+  const tx = {
+    usuario: { count: vi.fn() },
+    membroProjetoTcc: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
+      upsert: vi.fn(),
+    },
+  };
+  const prisma = {
+    $transaction: vi.fn(
+      async (
+        operation: (transaction: typeof tx) => Promise<unknown>,
+        options?: { isolationLevel?: string },
+      ) => {
+        void options;
+        return operation(tx);
+      },
+    ),
+  };
+  return {
+    tx,
+    prisma,
+    assertTccProjectAccess: vi.fn(),
+  };
+});
+
+vi.mock("../prisma", () => ({ prisma: mocks.prisma }));
+vi.mock("./project-access", () => ({
+  assertTccProjectAccess: mocks.assertTccProjectAccess,
+}));
 
 function createDefinition(): InstitutionalModelDefinition {
   return institutionalModelDefinitionSchema.parse({
@@ -160,5 +195,65 @@ describe("inicialização de projetos TCC", () => {
         { chave: "ausente", dataInicioPrevista: null },
       ]),
     ).toThrow(/não existe no modelo/);
+  });
+});
+
+describe("substituição de membros do projeto TCC", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.assertTccProjectAccess.mockResolvedValue(undefined);
+    mocks.tx.usuario.count.mockResolvedValue(2);
+    mocks.tx.membroProjetoTcc.updateMany.mockResolvedValue({ count: 0 });
+    mocks.tx.membroProjetoTcc.upsert.mockResolvedValue({});
+    mocks.tx.membroProjetoTcc.findMany.mockResolvedValue([]);
+  });
+
+  it("solicita isolamento serializável e mantém a permissão de gestão", async () => {
+    await replaceTccProjectMembers("owner-a", "project-a", {
+      membros: [
+        { usuarioId: "owner-a", papel: "PROPRIETARIO" },
+        { usuarioId: "member-a", papel: "COAUTOR_EDITOR" },
+      ],
+    });
+
+    expect(mocks.prisma.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+    expect(mocks.assertTccProjectAccess).toHaveBeenCalledWith(
+      mocks.tx,
+      "project-a",
+      "owner-a",
+      "MANAGE_MEMBERS",
+    );
+  });
+
+  it("converte conflito de serialização P2034 em conflito de governança", async () => {
+    mocks.prisma.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError(
+        "Serialization conflict",
+        { code: "P2034", clientVersion: "test" },
+      ),
+    );
+
+    await expect(
+      replaceTccProjectMembers("owner-a", "project-a", {
+        membros: [{ usuarioId: "owner-a", papel: "PROPRIETARIO" }],
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: "A governança do projeto foi alterada simultaneamente. Tente novamente.",
+    });
+  });
+
+  it("rejeita substituição sem proprietário ativo antes da transação", async () => {
+    await expect(
+      replaceTccProjectMembers("owner-a", "project-a", {
+        membros: [{ usuarioId: "member-a", papel: "COAUTOR_EDITOR" }],
+      }),
+    ).rejects.toBeInstanceOf(ZodError);
+
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+    expect(mocks.tx.membroProjetoTcc.updateMany).not.toHaveBeenCalled();
   });
 });

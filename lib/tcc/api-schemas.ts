@@ -31,6 +31,26 @@ export const tccConsolidatedQuerySchema = z
   })
   .strict();
 export const tccNoQueryParamsSchema = z.object({}).strict();
+export const tccActivityTypeSchema = z.enum([
+  "PROJETO_CRIADO",
+  "PROJETO_ATUALIZADO",
+  "SECAO_CRIADA",
+  "SECAO_ATUALIZADA",
+  "VERSAO_SECAO_CRIADA",
+  "COMENTARIO_CRIADO",
+  "COMENTARIO_ATUALIZADO",
+  "ARQUIVO_ADICIONADO",
+  "TRANSICAO_WORKFLOW",
+]);
+export const tccProjectActivityQuerySchema = z
+  .object({
+    type: tccActivityTypeSchema.optional(),
+    authorId: tccResourceIdSchema.optional(),
+    sectionId: tccResourceIdSchema.optional(),
+    page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
 
 export const projectTransitionInputSchema = safeJsonSchema(
   z.discriminatedUnion("acao", [

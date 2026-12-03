@@ -8,12 +8,10 @@ import {
 } from "./authorization";
 import { ModelDefinitionSemanticError } from "./semantic-validation";
 import { TccApiError } from "./errors";
+import { tccResourceIdSchema } from "./api-schemas";
 
 export function parseResourceId(value: string): string {
-  if (value.length < 1 || value.length > 128) {
-    throw new TccApiError(404, "Recurso não encontrado.");
-  }
-  return value;
+  return tccResourceIdSchema.parse(value);
 }
 
 export function isTccModelManager(userId: string): boolean {
@@ -70,6 +68,12 @@ export function tccErrorResponse(error: unknown): NextResponse {
     );
   }
   if (isPrismaError(error)) {
+    if (error.code === "P2034") {
+      return NextResponse.json(
+        { error: "A operação foi alterada simultaneamente. Tente novamente." },
+        { status: 409 },
+      );
+    }
     if (error.code === "P2002") {
       return NextResponse.json(
         { error: "O recurso conflita com um registro existente." },

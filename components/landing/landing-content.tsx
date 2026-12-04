@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, MoveRight } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
@@ -82,6 +82,8 @@ function ThemeSelector({
 export function LandingContent() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [activeFocus, setActiveFocus] = useState(1);
+  const [isAssembled, setIsAssembled] = useState(false);
+  const directionSectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -98,6 +100,24 @@ export function LandingContent() {
 
     window.addEventListener("storage", syncTheme);
     return () => window.removeEventListener("storage", syncTheme);
+  }, []);
+
+  useEffect(() => {
+    const section = directionSectionRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsAssembled(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.18 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
   }, []);
 
   const changeTheme = (nextTheme: Theme) => {
@@ -280,7 +300,12 @@ export function LandingContent() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1660px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
+      <section
+        ref={directionSectionRef}
+        className={`mx-auto w-full max-w-[1660px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12 ${
+          isAssembled ? "build-assembled" : ""
+        }`}
+      >
         <div className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
             MENOS RUÍDO, MAIS DIREÇÃO
@@ -290,32 +315,96 @@ export function LandingContent() {
           </h2>
         </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12">
-          <div className="flex flex-col justify-between gap-6 py-2 text-[var(--text-muted)]">
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-[0.16em]">
-                COMO COSTUMA SER
-              </h3>
-              <p className="mt-4 max-w-[46ch] font-display text-2xl leading-snug text-[var(--text)] sm:text-3xl">
-                Ideias, referências e prazos espalhados em mil lugares.
-              </p>
-            </div>
-            <p className="text-sm font-semibold">PDFs · anotações · planilhas</p>
-          </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
+          <article
+            className="build-block build-from-left flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--subtle-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
+            style={{ transitionDelay: "0ms" }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              01 · PONTO DE PARTIDA
+            </h3>
+            <p className="font-display text-2xl leading-snug sm:text-3xl">
+              Ideias, PDFs e prazos antes espalhados em mil abas.
+            </p>
+          </article>
 
-          <div className="flex flex-col justify-between gap-6 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:p-8">
+          <article
+            className="build-block build-from-top flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--card-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
+            style={{ transitionDelay: "90ms" }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              02 · RECORTE CLARO
+            </h3>
+            <p className="font-display text-2xl leading-snug sm:text-3xl">
+              O tema ganha contorno antes mesmo da primeira página.
+            </p>
+          </article>
+
+          <article
+            className="build-block build-from-right flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
+            style={{ transitionDelay: "180ms" }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              03 · RITMO REAL
+            </h3>
+            <p className="font-display text-2xl leading-snug sm:text-3xl">
+              Sem listas intermináveis nem culpa quando a rotina aperta.
+            </p>
+          </article>
+
+          <article
+            className="build-block build-from-left flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--surface)] p-6 sm:min-h-[280px] sm:p-8 md:col-span-6 xl:col-span-7"
+            style={{ transitionDelay: "260ms" }}
+          >
             <div>
               <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-                O JEITO PRUMO
+                04 · O JEITO PRUMO
               </h3>
-              <p className="mt-4 max-w-[46ch] font-display text-2xl leading-snug sm:text-3xl">
+              <p className="mt-5 max-w-[46ch] font-display text-3xl leading-snug sm:text-4xl">
                 Um próximo passo claro, no ritmo que cabe na sua vida.
               </p>
             </div>
             <p className="text-sm font-semibold text-[var(--accent)]">
-              Hoje: fechar o recorte do capítulo 1 <MoveRight size={15} className="ml-1 inline" />
+              Hoje: fechar o recorte do capítulo 1
+              <MoveRight size={15} className="ml-1 inline" />
             </p>
-          </div>
+          </article>
+
+          <article
+            className="build-block build-from-right flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[#178582] p-6 text-[#F3F5F4] sm:min-h-[280px] sm:p-8 md:col-span-3 xl:col-span-5"
+            style={{ transitionDelay: "340ms" }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#F3F5F4]/75">
+              05 · MEMÓRIA DE PESQUISA
+            </h3>
+            <p className="font-display text-2xl leading-snug sm:text-3xl">
+              Fichamentos e citações conectados direto ao capítulo certo.
+            </p>
+          </article>
+
+          <article
+            className="build-block build-from-left flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:min-h-[280px] sm:p-8 md:col-span-3 xl:col-span-5"
+            style={{ transitionDelay: "420ms" }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              06 · ROTA ADAPTÁVEL
+            </h3>
+            <p className="font-display text-2xl leading-snug sm:text-3xl">
+              Perdeu um dia de escrita? O cronograma recalibra com calma.
+            </p>
+          </article>
+
+          <article
+            className="build-block build-from-top flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[#EAB344] p-6 text-[#0A1828] sm:min-h-[280px] sm:p-8 md:col-span-6 xl:col-span-7"
+            style={{ transitionDelay: "500ms" }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#0A1828]/70">
+              07 · ENTREGA CONSOLIDADA
+            </h3>
+            <p className="font-display text-2xl leading-snug sm:text-3xl">
+              Capítulos unidos, referências revisadas e segurança para a banca.
+            </p>
+          </article>
         </div>
       </section>
 

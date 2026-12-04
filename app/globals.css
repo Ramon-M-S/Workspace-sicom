@@ -4,6 +4,97 @@
 @tailwind components;
 @tailwind utilities;
 
+.prumo-theme {
+  --page-bg: #06101b;
+  --surface: #0a1828;
+  --card-bg: #102338;
+  --subtle-bg: #0d1d2f;
+  --primary: #eab344;
+  --primary-foreground: #0a1828;
+  --accent: #178582;
+  --highlight-bg: #1a2e3b;
+  --text: #f3f5f4;
+  --text-muted: #9fb3c2;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.prumo-theme[data-theme="twilight"] {
+  --page-bg: #18293a;
+  --surface: #1f3449;
+  --card-bg: #263f57;
+  --subtle-bg: #263f57;
+  --primary: #e5a93b;
+  --primary-foreground: #0a1828;
+  --accent: #24a8a4;
+  --highlight-bg: #2b3c47;
+  --text: #f3f5f4;
+  --text-muted: #b8c7d4;
+}
+
+.prumo-theme[data-theme="light"] {
+  --page-bg: #e4e8e7;
+  --surface: #f3f5f4;
+  --card-bg: #e9edec;
+  --subtle-bg: #e9edec;
+  --primary: #0a1828;
+  --primary-foreground: #f3f5f4;
+  --accent: #178582;
+  --highlight-bg: #f6ebd4;
+  --text: #0a1828;
+  --text-muted: #4a5964;
+}
+
+.marquee-viewport {
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 4%,
+    #000 96%,
+    transparent
+  );
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 42s linear infinite;
+}
+
+.marquee-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+.marquee-item:hover {
+  color: var(--accent);
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-viewport {
+    overflow-x: auto;
+    mask-image: none;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -162,5 +253,39 @@
     margin: 0;
     padding: 20mm;
     box-shadow: none;
+  }
+}
+
+/* Animação de montagem arquitetônica (blocos encaixando) */
+.build-block {
+  opacity: 0;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.7s ease-out;
+  will-change: transform, opacity;
+}
+
+.build-from-left {
+  transform: translate3d(-44px, 0, 0);
+}
+
+.build-from-top {
+  transform: translate3d(0, -36px, 0);
+}
+
+.build-from-right {
+  transform: translate3d(44px, 0, 0);
+}
+
+.build-assembled .build-block {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-block {
+    opacity: 1;
+    transform: none !important;
+    transition: none !important;
   }
 }

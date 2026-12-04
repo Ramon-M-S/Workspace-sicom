@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, MoveRight } from "lucide-react";
 import {
@@ -11,6 +12,7 @@ import {
   useScroll,
   useSpring,
   useTransform,
+  useVelocity,
 } from "framer-motion";
 import { Logo } from "@/components/layout/logo";
 import { PublicAuthLink } from "@/components/marketing/public-auth-link";
@@ -646,6 +648,82 @@ function ConstructionBlocksSection() {
   );
 }
 
+function PlumbJourneySection({ children }: { children: ReactNode }) {
+  const journeyRef = useRef<HTMLElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: journeyRef,
+    offset: ["start 75%", "end 65%"],
+  });
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 90,
+    damping: 20,
+    mass: 0.6,
+  });
+  const scrollVelocity = useVelocity(scrollProgress);
+  const swayTarget = useTransform(scrollVelocity, [-0.5, 0, 0.5], [-3, 0, 3]);
+  const sway = useSpring(swayTarget, {
+    stiffness: 140,
+    damping: 20,
+    mass: 0.35,
+  });
+  const cordScale = useTransform(scrollProgress, (progress) =>
+    prefersReducedMotion ? 1 : progress,
+  );
+  const weightPosition = useTransform(scrollProgress, (progress) =>
+    `${(prefersReducedMotion ? 1 : progress) * 100}%`,
+  );
+  const weightRotation = useTransform(sway, (rotation) =>
+    prefersReducedMotion ? 0 : rotation,
+  );
+
+  return (
+    <section
+      ref={journeyRef}
+      aria-label="Seis momentos do trabalho"
+      className="mx-auto w-full max-w-[1660px] px-5 py-20 sm:px-8 sm:py-28 lg:px-12"
+    >
+      <div className="relative flex flex-col gap-5 pl-8 sm:gap-6 sm:pl-14 lg:pl-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-[14px] w-[2.5px] sm:left-[26px] lg:left-[30px]"
+        >
+          <div className="absolute inset-0 rounded-full bg-[var(--text-muted)] opacity-20" />
+          <motion.div
+            className="absolute inset-x-0 top-0 h-full origin-top rounded-full bg-[#EAB344] shadow-[0_0_8px_rgba(234,179,68,0.45)]"
+            style={{ scaleY: cordScale }}
+          />
+          <span className="absolute -left-[5px] -top-1.5 size-3 rounded-full bg-[#178582] ring-2 ring-[var(--page-bg)]" />
+          <motion.div
+            className="absolute -left-[15px] top-0 h-8 w-8"
+            style={{
+              top: weightPosition,
+              y: "-50%",
+              rotate: weightRotation,
+            }}
+          >
+            <svg
+              aria-hidden="true"
+              className="h-full w-full drop-shadow-[0_0_5px_rgba(234,179,68,0.35)]"
+              viewBox="260 510 420 460"
+              fill="none"
+            >
+              <path
+                d="M282 607C280 556 353 531 467 531c112 0 181 24 186 68 2 15-5 31-13 47L481 954c-8 16-23 16-32 0L295 644c-7-15-13-25-13-37Z"
+                fill="#EAB344"
+                stroke="#0A1828"
+                strokeWidth="18"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </motion.div>
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export function LandingContent() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [activeFocus, setActiveFocus] = useState(1);
@@ -851,10 +929,7 @@ export function LandingContent() {
 
       <FunctionalitiesSection theme={theme} />
 
-      <section
-        aria-label="Seis momentos do trabalho"
-        className="mx-auto w-full max-w-[1660px] space-y-5 px-5 py-20 sm:space-y-6 sm:px-8 sm:py-28 lg:px-12"
-      >
+      <PlumbJourneySection>
         <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#0A1828] p-8 text-[#F3F5F4] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
           <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
             A ideia solta ganha direção.
@@ -921,7 +996,7 @@ export function LandingContent() {
             Capítulos · Referências · Roteiro de defesa
           </p>
         </div>
-      </section>
+      </PlumbJourneySection>
 
       <section className="mx-auto w-full max-w-[1660px] px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="rounded-[2rem] bg-[var(--highlight-bg)] p-6 text-center sm:p-8">

@@ -13,12 +13,10 @@ export function Logo({
   decorative = false,
   variant = "color",
 }: LogoProps) {
-  // Cores oficiais da marca (Brandbook)
   const PINHO = "#164E45";
   const LATAO = "#D9A84E";
   const LINHO = "#F5F7F2";
 
-  // Lógica para as variantes
   const cordColor = variant === "inverted" ? LINHO : PINHO;
   const weightColor = variant === "monochrome" ? PINHO : LATAO;
   const ringColor = variant === "inverted" ? LINHO : PINHO;

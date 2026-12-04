@@ -3,6 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, MoveRight } from "lucide-react";
+import {
+  motion,
+  useMotionTemplate,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { Logo } from "@/components/layout/logo";
 import { PublicAuthLink } from "@/components/marketing/public-auth-link";
 
@@ -79,11 +87,193 @@ function ThemeSelector({
   );
 }
 
+function ConstructionBlocksSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "center center"],
+  });
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 24,
+    mass: 0.4,
+  });
+
+  const row1YDesktop = useTransform(scrollProgress, [0, 0.62], [-70, 0]);
+  const row1YMobile = useTransform(scrollProgress, [0, 0.62], [-30, 0]);
+  const row2YDesktop = useTransform(scrollProgress, [0.08, 0.82], [-110, 0]);
+  const row2YMobile = useTransform(scrollProgress, [0.08, 0.82], [-30, 0]);
+  const row3YDesktop = useTransform(scrollProgress, [0.16, 1], [-150, 0]);
+  const row3YMobile = useTransform(scrollProgress, [0.16, 1], [-30, 0]);
+  const block01X = useTransform(scrollProgress, [0, 0.62], [-24, 0]);
+  const block03X = useTransform(scrollProgress, [0, 0.62], [24, 0]);
+  const row1Transform = useMotionTemplate`translate3d(0px, ${row1YDesktop}px, 0px)`;
+  const row2Transform = useMotionTemplate`translate3d(0px, ${row2YDesktop}px, 0px)`;
+  const row3Transform = useMotionTemplate`translate3d(0px, ${row3YDesktop}px, 0px)`;
+  const row1MobileTransform = useMotionTemplate`translate3d(0px, ${row1YMobile}px, 0px)`;
+  const row2MobileTransform = useMotionTemplate`translate3d(0px, ${row2YMobile}px, 0px)`;
+  const row3MobileTransform = useMotionTemplate`translate3d(0px, ${row3YMobile}px, 0px)`;
+  const block01DesktopTransform = useMotionTemplate`translate3d(${block01X}px, ${row1YDesktop}px, 0px)`;
+  const block03DesktopTransform = useMotionTemplate`translate3d(${block03X}px, ${row1YDesktop}px, 0px)`;
+  const block01MobileTransform = useMotionTemplate`translate3d(${block01X}px, ${row1YMobile}px, 0px)`;
+  const block03MobileTransform = useMotionTemplate`translate3d(${block03X}px, ${row1YMobile}px, 0px)`;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateIsMobile = () => setIsMobile(mediaQuery.matches);
+    updateIsMobile();
+    mediaQuery.addEventListener("change", updateIsMobile);
+    return () => mediaQuery.removeEventListener("change", updateIsMobile);
+  }, []);
+
+  const row1TransformValue = isMobile ? row1MobileTransform : row1Transform;
+  const row2TransformValue = isMobile ? row2MobileTransform : row2Transform;
+  const row3TransformValue = isMobile ? row3MobileTransform : row3Transform;
+  const block01TransformValue = prefersReducedMotion
+    ? "translate3d(0, 0, 0)"
+    : isMobile
+      ? block01MobileTransform
+      : block01DesktopTransform;
+  const block03TransformValue = prefersReducedMotion
+    ? "translate3d(0, 0, 0)"
+    : isMobile
+      ? block03MobileTransform
+      : block03DesktopTransform;
+
+  return (
+    <section
+      ref={sectionRef}
+      className="mx-auto w-full max-w-[1660px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
+    >
+      <div className="max-w-3xl">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+          MENOS RUÍDO, MAIS DIREÇÃO
+        </p>
+        <h2 className="mt-3 font-display text-3xl leading-snug tracking-tight sm:text-4xl">
+          O que muda quando você tem direção.
+        </h2>
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
+        <motion.article
+          className="flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--subtle-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
+          style={{ transform: block01TransformValue }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            01 · PONTO DE PARTIDA
+          </h3>
+          <p className="font-display text-2xl leading-snug sm:text-3xl">
+            Ideias, PDFs e prazos antes espalhados em mil abas.
+          </p>
+        </motion.article>
+
+        <motion.article
+          className="flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--card-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
+          style={{
+            transform: prefersReducedMotion
+              ? "translate3d(0, 0, 0)"
+              : row1TransformValue,
+          }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            02 · RECORTE CLARO
+          </h3>
+          <p className="font-display text-2xl leading-snug sm:text-3xl">
+            O tema ganha contorno antes mesmo da primeira página.
+          </p>
+        </motion.article>
+
+        <motion.article
+          className="flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
+          style={{ transform: block03TransformValue }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            03 · RITMO REAL
+          </h3>
+          <p className="font-display text-2xl leading-snug sm:text-3xl">
+            Sem listas intermináveis nem culpa quando a rotina aperta.
+          </p>
+        </motion.article>
+
+        <motion.article
+          className="flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--surface)] p-6 sm:min-h-[280px] sm:p-8 md:col-span-6 xl:col-span-7"
+          style={{
+            transform: prefersReducedMotion
+              ? "translate3d(0, 0, 0)"
+              : row2TransformValue,
+          }}
+        >
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
+              04 · O JEITO PRUMO
+            </h3>
+            <p className="mt-5 max-w-[46ch] font-display text-3xl leading-snug sm:text-4xl">
+              Um próximo passo claro, no ritmo que cabe na sua vida.
+            </p>
+          </div>
+          <p className="text-sm font-semibold text-[var(--accent)]">
+            Hoje: fechar o recorte do capítulo 1
+            <MoveRight size={15} className="ml-1 inline" />
+          </p>
+        </motion.article>
+
+        <motion.article
+          className="flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[#178582] p-6 text-[#F3F5F4] sm:min-h-[280px] sm:p-8 md:col-span-3 xl:col-span-5"
+          style={{
+            transform: prefersReducedMotion
+              ? "translate3d(0, 0, 0)"
+              : row2TransformValue,
+          }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#F3F5F4]/75">
+            05 · MEMÓRIA DE PESQUISA
+          </h3>
+          <p className="font-display text-2xl leading-snug sm:text-3xl">
+            Fichamentos e citações conectados direto ao capítulo certo.
+          </p>
+        </motion.article>
+
+        <motion.article
+          className="flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:min-h-[280px] sm:p-8 md:col-span-3 xl:col-span-5"
+          style={{
+            transform: prefersReducedMotion
+              ? "translate3d(0, 0, 0)"
+              : row3TransformValue,
+          }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            06 · ROTA ADAPTÁVEL
+          </h3>
+          <p className="font-display text-2xl leading-snug sm:text-3xl">
+            Perdeu um dia de escrita? O cronograma recalibra com calma.
+          </p>
+        </motion.article>
+
+        <motion.article
+          className="flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[#EAB344] p-6 text-[#0A1828] sm:min-h-[280px] sm:p-8 md:col-span-6 xl:col-span-7"
+          style={{
+            transform: prefersReducedMotion
+              ? "translate3d(0, 0, 0)"
+              : row3TransformValue,
+          }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#0A1828]/70">
+            07 · ENTREGA CONSOLIDADA
+          </h3>
+          <p className="font-display text-2xl leading-snug sm:text-3xl">
+            Capítulos unidos, referências revisadas e segurança para a banca.
+          </p>
+        </motion.article>
+      </div>
+    </section>
+  );
+}
+
 export function LandingContent() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [activeFocus, setActiveFocus] = useState(1);
-  const [isAssembled, setIsAssembled] = useState(false);
-  const directionSectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -100,24 +290,6 @@ export function LandingContent() {
 
     window.addEventListener("storage", syncTheme);
     return () => window.removeEventListener("storage", syncTheme);
-  }, []);
-
-  useEffect(() => {
-    const section = directionSectionRef.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsAssembled(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.18 },
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
   }, []);
 
   const changeTheme = (nextTheme: Theme) => {
@@ -300,113 +472,7 @@ export function LandingContent() {
         </div>
       </section>
 
-      <section
-        ref={directionSectionRef}
-        className={`mx-auto w-full max-w-[1660px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12 ${
-          isAssembled ? "build-assembled" : ""
-        }`}
-      >
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
-            MENOS RUÍDO, MAIS DIREÇÃO
-          </p>
-          <h2 className="mt-3 font-display text-3xl leading-snug tracking-tight sm:text-4xl">
-            O que muda quando você tem direção.
-          </h2>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-5">
-          <article
-            className="build-block build-from-left flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--subtle-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
-            style={{ transitionDelay: "0ms" }}
-          >
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              01 · PONTO DE PARTIDA
-            </h3>
-            <p className="font-display text-2xl leading-snug sm:text-3xl">
-              Ideias, PDFs e prazos antes espalhados em mil abas.
-            </p>
-          </article>
-
-          <article
-            className="build-block build-from-top flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--card-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
-            style={{ transitionDelay: "90ms" }}
-          >
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              02 · RECORTE CLARO
-            </h3>
-            <p className="font-display text-2xl leading-snug sm:text-3xl">
-              O tema ganha contorno antes mesmo da primeira página.
-            </p>
-          </article>
-
-          <article
-            className="build-block build-from-right flex min-h-[220px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:min-h-[240px] sm:p-8 md:col-span-3 xl:col-span-4"
-            style={{ transitionDelay: "180ms" }}
-          >
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              03 · RITMO REAL
-            </h3>
-            <p className="font-display text-2xl leading-snug sm:text-3xl">
-              Sem listas intermináveis nem culpa quando a rotina aperta.
-            </p>
-          </article>
-
-          <article
-            className="build-block build-from-left flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--surface)] p-6 sm:min-h-[280px] sm:p-8 md:col-span-6 xl:col-span-7"
-            style={{ transitionDelay: "260ms" }}
-          >
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-                04 · O JEITO PRUMO
-              </h3>
-              <p className="mt-5 max-w-[46ch] font-display text-3xl leading-snug sm:text-4xl">
-                Um próximo passo claro, no ritmo que cabe na sua vida.
-              </p>
-            </div>
-            <p className="text-sm font-semibold text-[var(--accent)]">
-              Hoje: fechar o recorte do capítulo 1
-              <MoveRight size={15} className="ml-1 inline" />
-            </p>
-          </article>
-
-          <article
-            className="build-block build-from-right flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[#178582] p-6 text-[#F3F5F4] sm:min-h-[280px] sm:p-8 md:col-span-3 xl:col-span-5"
-            style={{ transitionDelay: "340ms" }}
-          >
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#F3F5F4]/75">
-              05 · MEMÓRIA DE PESQUISA
-            </h3>
-            <p className="font-display text-2xl leading-snug sm:text-3xl">
-              Fichamentos e citações conectados direto ao capítulo certo.
-            </p>
-          </article>
-
-          <article
-            className="build-block build-from-left flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[var(--highlight-bg)] p-6 sm:min-h-[280px] sm:p-8 md:col-span-3 xl:col-span-5"
-            style={{ transitionDelay: "420ms" }}
-          >
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              06 · ROTA ADAPTÁVEL
-            </h3>
-            <p className="font-display text-2xl leading-snug sm:text-3xl">
-              Perdeu um dia de escrita? O cronograma recalibra com calma.
-            </p>
-          </article>
-
-          <article
-            className="build-block build-from-top flex min-h-[260px] flex-col justify-between gap-8 rounded-[2rem] bg-[#EAB344] p-6 text-[#0A1828] sm:min-h-[280px] sm:p-8 md:col-span-6 xl:col-span-7"
-            style={{ transitionDelay: "500ms" }}
-          >
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#0A1828]/70">
-              07 · ENTREGA CONSOLIDADA
-            </h3>
-            <p className="font-display text-2xl leading-snug sm:text-3xl">
-              Capítulos unidos, referências revisadas e segurança para a banca.
-            </p>
-          </article>
-        </div>
-      </section>
+      <ConstructionBlocksSection />
 
       <section
         id="funcionalidades"

@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, MoveRight } from "lucide-react";
 import {
+  AnimatePresence,
   motion,
   useMotionTemplate,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -84,6 +86,325 @@ function ThemeSelector({
         </button>
       ))}
     </div>
+  );
+}
+
+function FunctionalitiesSection({ theme }: { theme: Theme }) {
+  const scrollContainerRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: scrollContainerRef,
+    offset: ["start start", "end end"],
+  });
+  const features = [
+    { title: "GPS do TCC" },
+    { title: "Kanban e Roadmap" },
+    { title: "Importação por JSON" },
+    { title: "Lembretes serenos" },
+  ];
+
+  useEffect(() => {
+    const section = stageRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasEnteredViewport(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (
+      prefersReducedMotion ||
+      !window.matchMedia("(min-width: 1024px)").matches
+    ) {
+      return;
+    }
+
+    const nextIndex =
+      latest < 0.22 ? 0 : latest < 0.46 ? 1 : latest < 0.7 ? 2 : 3;
+    setActiveIndex((currentIndex) =>
+      currentIndex === nextIndex ? currentIndex : nextIndex,
+    );
+  });
+
+  const backgroundClass = !hasEnteredViewport
+    ? "bg-[var(--surface)]"
+    : theme === "light"
+      ? "border-[#C4881D]/40 bg-[#F6EBD4]"
+      : theme === "twilight"
+        ? "bg-[#E5A93B]"
+        : "bg-[#EAB344]";
+  const foregroundClass = hasEnteredViewport
+    ? "text-[#0A1828]"
+    : "text-[var(--text)]";
+
+  const scrollToFeature = (index: number) => {
+    const container = scrollContainerRef.current;
+    if (
+      prefersReducedMotion ||
+      !container ||
+      !window.matchMedia("(min-width: 1024px)").matches
+    ) {
+      return;
+    }
+
+    const scrollDistance = container.offsetHeight - window.innerHeight;
+    const sectionTop = window.scrollY + container.getBoundingClientRect().top;
+    const targetProgress = [0.11, 0.34, 0.58, 0.85][index];
+    window.scrollTo({
+      top: sectionTop + scrollDistance * targetProgress,
+      behavior: "smooth",
+    });
+  };
+
+  const focusFeature = (index: number) => {
+    itemRefs.current[index]?.focus();
+    setActiveIndex(index);
+    scrollToFeature(index);
+  };
+
+  return (
+    <section
+      ref={scrollContainerRef}
+      id="funcionalidades"
+      className={`scroll-mt-24 relative w-full ${
+        prefersReducedMotion ? "" : "lg:h-[400vh]"
+      }`}
+    >
+      <div
+        ref={stageRef}
+        className={`relative flex min-h-[88vh] w-full flex-col justify-center border border-transparent py-24 transition-colors duration-500 ease-out motion-reduce:transition-none sm:py-32 lg:min-h-screen lg:py-8 ${
+          prefersReducedMotion ? "" : "lg:sticky lg:top-0 lg:h-screen lg:w-full"
+        } ${backgroundClass} ${foregroundClass}`}
+      >
+        <div className="mx-auto w-full max-w-[1660px] px-5 sm:px-8 lg:px-12">
+        <div className="max-w-3xl">
+          <p
+            className={`text-xs font-bold uppercase tracking-[0.18em] ${
+              hasEnteredViewport && theme === "light"
+                ? "text-[#C4881D]"
+                : hasEnteredViewport
+                  ? "text-[#0A1828]/75"
+                  : "text-[var(--accent)]"
+            }`}
+          >
+            PEÇAS QUE SE CONECTAM
+          </p>
+          <h2 className="mt-4 font-display text-4xl leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+            Clareza para cada parte do caminho.
+          </h2>
+        </div>
+
+        <div className="mt-14 grid grid-cols-1 items-center gap-10 lg:mt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+          <div
+            aria-label="Funcionalidades do Prumo"
+            className="flex flex-col"
+            role="tablist"
+            aria-orientation="vertical"
+          >
+            {features.map(({ title }, index) => {
+              const isActive = activeIndex === index;
+
+              return (
+                <button
+                  key={title}
+                  ref={(element) => {
+                    itemRefs.current[index] = element;
+                  }}
+                  id={`funcionalidade-tab-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls="funcionalidade-panel"
+                  tabIndex={isActive ? 0 : -1}
+                  onFocus={() => setActiveIndex(index)}
+                  onClick={() => {
+                    setActiveIndex(index);
+                    scrollToFeature(index);
+                  }}
+                  onKeyDown={(event) => {
+                    let nextIndex: number | undefined;
+                    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+                      nextIndex = (index + 1) % features.length;
+                    } else if (
+                      event.key === "ArrowUp" ||
+                      event.key === "ArrowLeft"
+                    ) {
+                      nextIndex = (index - 1 + features.length) % features.length;
+                    } else if (event.key === "Home") {
+                      nextIndex = 0;
+                    } else if (event.key === "End") {
+                      nextIndex = features.length - 1;
+                    }
+
+                    if (nextIndex !== undefined) {
+                      event.preventDefault();
+                      focusFeature(nextIndex);
+                    }
+                  }}
+                  className={`flex w-full items-center border-b border-[#0A1828]/15 py-6 text-left transition-all duration-300 last:border-b-0 motion-reduce:transition-none sm:py-7 ${
+                    isActive
+                      ? "opacity-100"
+                      : "opacity-[0.55] hover:opacity-100"
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#178582]`}
+                >
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="mr-3 h-2 w-2 shrink-0 rounded-full bg-[#178582]"
+                    />
+                  )}
+                  <span
+                    className={`font-display leading-tight transition-all duration-300 motion-reduce:transition-none ${
+                      isActive
+                        ? "text-3xl sm:text-4xl lg:text-[2.75rem]"
+                        : "text-2xl sm:text-3xl"
+                    }`}
+                  >
+                    {title}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            id="funcionalidade-panel"
+            role="tabpanel"
+            aria-labelledby={`funcionalidade-tab-${activeIndex}`}
+            tabIndex={0}
+            className="rounded-[2rem] bg-[#0A1828] p-9 text-[#F3F5F4] shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#178582] sm:p-12 lg:p-14"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeIndex}
+                initial={{
+                  opacity: 0,
+                  y: prefersReducedMotion ? 0 : 12,
+                }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{
+                  opacity: 0,
+                  y: prefersReducedMotion ? 0 : -8,
+                }}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.24,
+                  ease: "easeOut",
+                }}
+                className="flex min-h-[340px] flex-col justify-center sm:min-h-[380px] lg:min-h-[420px]"
+                aria-live="polite"
+              >
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F3F5F4]/60">
+                  {features[activeIndex].title}
+                </p>
+
+                {activeIndex === 0 && (
+                  <div className="mt-7">
+                    <p className="font-display text-3xl leading-tight sm:text-4xl lg:text-[2.6rem]">
+                      Fechar o recorte do capítulo 1
+                    </p>
+                    <p className="mt-5 max-w-[42ch] leading-relaxed text-[#F3F5F4]/75">
+                      Uma única prioridade visível por vez, sem abas competindo.
+                    </p>
+                    <p className="mt-5 inline-flex items-center text-sm font-semibold text-[#EAB344]">
+                      Próximo passo →
+                    </p>
+                  </div>
+                )}
+
+                {activeIndex === 1 && (
+                  <div className="mt-8">
+                    <div
+                      aria-label="Progresso dos capítulos"
+                      className="flex h-3 gap-2"
+                      role="img"
+                    >
+                      <motion.span
+                        initial={prefersReducedMotion ? false : { width: 0 }}
+                        animate={{ width: "38%" }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.5,
+                          ease: "easeOut",
+                        }}
+                        className="h-full rounded-full bg-[#178582]"
+                      />
+                      <motion.span
+                        initial={prefersReducedMotion ? false : { width: 0 }}
+                        animate={{ width: "34%" }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.6,
+                          ease: "easeOut",
+                        }}
+                        className="h-full rounded-full bg-[#EAB344]"
+                      />
+                      <span className="h-full flex-1 rounded-full bg-[#F3F5F4]/20" />
+                    </div>
+                    <p className="mt-5 font-display text-3xl leading-tight sm:text-4xl lg:text-[2.6rem]">
+                      Capítulos em movimento
+                    </p>
+                    <p className="mt-4 leading-relaxed text-[#F3F5F4]/75">
+                      Acompanhe o avanço real sem prazos engessados.
+                    </p>
+                  </div>
+                )}
+
+                {activeIndex === 2 && (
+                  <div className="mt-7">
+                    <code className="inline-block rounded-xl bg-[#F3F5F4]/10 px-5 py-4 font-mono text-xl text-[#EAB344] sm:text-2xl">
+                      {"{ etapas: 12 }"}
+                    </code>
+                    <p className="mt-5 max-w-[36ch] leading-relaxed text-[#F3F5F4]/75">
+                      Transforme um roteiro em cronograma organizado em segundos.
+                    </p>
+                  </div>
+                )}
+
+                {activeIndex === 3 && (
+                  <div className="mt-7">
+                    <p className="inline-flex items-start gap-4 font-display text-3xl leading-tight sm:text-4xl lg:text-[2.6rem]">
+                      <Bell
+                        size={26}
+                        className="mt-1 shrink-0 text-[#EAB344]"
+                        aria-hidden="true"
+                      />
+                      Que tal revisar um parágrafo hoje?
+                    </p>
+                    <p className="mt-5 leading-relaxed text-[#F3F5F4]/75">
+                      Notificações gentis que respeitam a sua rotina.
+                    </p>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+        </div>
+        {!prefersReducedMotion && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1 bg-[#0A1828]/10 lg:block"
+          >
+            <motion.div
+              className="h-full origin-left bg-[#178582]"
+              style={{ scaleX: scrollYProgress }}
+            />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -301,7 +622,7 @@ export function LandingContent() {
 
   return (
     <main
-      className="prumo-theme min-h-screen overflow-x-hidden bg-[var(--page-bg)] text-[var(--text)] transition-colors duration-500"
+      className="prumo-theme min-h-screen overflow-x-clip bg-[var(--page-bg)] text-[var(--text)] transition-colors duration-500"
       data-theme={theme}
     >
       <header className="sticky top-0 z-40 bg-[color:color-mix(in_srgb,var(--page-bg)_86%,transparent)] backdrop-blur-xl">
@@ -474,86 +795,7 @@ export function LandingContent() {
 
       <ConstructionBlocksSection />
 
-      <section
-        id="funcionalidades"
-        className="scroll-mt-24 bg-[var(--surface)] py-20 sm:py-28"
-      >
-        <div className="mx-auto w-full max-w-[1660px] px-5 sm:px-8 lg:px-12">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
-              PEÇAS QUE SE CONECTAM
-            </p>
-            <h2 className="mt-4 font-display text-4xl leading-tight tracking-tight sm:text-5xl">
-              Clareza para cada parte do caminho.
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-4 xl:grid-cols-12 xl:gap-5">
-            <article className="group relative overflow-hidden rounded-[2rem] bg-[var(--page-bg)] p-6 transition-transform duration-300 hover:-translate-y-1 sm:p-8 xl:col-span-7">
-              <h3 className="font-display text-2xl leading-snug sm:text-3xl">
-                GPS do TCC
-              </h3>
-              <p className="mt-2 max-w-[54ch] leading-relaxed text-[var(--text-muted)]">
-                Encontre uma próxima etapa possível para hoje.
-              </p>
-              <div className="mt-7">
-                <p className="font-display text-xl sm:text-2xl">
-                  Fechar o recorte do capítulo 1
-                </p>
-                <p className="mt-3 text-sm font-semibold text-[var(--accent)]">
-                  Próximo passo <MoveRight size={15} className="ml-2 inline" />
-                </p>
-              </div>
-            </article>
-
-            <article className="group rounded-[2rem] bg-[var(--card-bg)] p-6 transition-transform duration-300 hover:-translate-y-1 sm:p-8 xl:col-span-5">
-              <h3 className="font-display text-2xl leading-snug">
-                Kanban e Roadmap
-              </h3>
-              <p className="mt-1 max-w-[54ch] leading-relaxed text-[var(--text-muted)]">
-                Veja suas etapas avançarem com clareza.
-              </p>
-              <div className="mt-5">
-                <div className="flex h-1.5 gap-1.5" aria-hidden="true">
-                  <span className="w-1/3 rounded-full bg-[var(--accent)]" />
-                  <span className="w-1/3 rounded-full bg-[var(--primary)]" />
-                  <span className="flex-1 rounded-full bg-[var(--subtle-bg)]" />
-                </div>
-                <p className="mt-2 text-xs font-semibold text-[var(--text-muted)]">
-                  Capítulos em movimento
-                </p>
-              </div>
-            </article>
-
-            <article className="group rounded-[2rem] bg-[var(--highlight-bg)] p-6 transition-transform duration-300 hover:-translate-y-1 sm:p-8 xl:col-span-5">
-              <h3 className="font-display text-2xl leading-snug">
-                Importação por JSON
-              </h3>
-              <p className="mt-1 max-w-[54ch] leading-relaxed text-[var(--text-muted)]">
-                Transforme um roteiro em cronograma organizado.
-              </p>
-              <code className="mt-4 inline-block max-w-full break-all font-mono text-sm text-[var(--text-muted)]">
-                {"{ etapas: 12 }"}
-              </code>
-            </article>
-
-            <article className="group flex flex-col gap-4 rounded-[2rem] bg-[var(--subtle-bg)] p-6 transition-transform duration-300 hover:-translate-y-1 sm:p-8 xl:col-span-7 xl:flex-row xl:items-center xl:justify-between">
-              <div>
-                <h3 className="font-display text-2xl leading-snug">
-                  Lembretes serenos
-                </h3>
-                <p className="mt-1 max-w-[54ch] leading-relaxed text-[var(--text-muted)]">
-                  Um lembrete gentil para seguir no seu ritmo.
-                </p>
-              </div>
-              <p className="inline-flex items-center gap-3 font-display text-lg leading-snug xl:max-w-[40ch]">
-                <Bell size={18} className="shrink-0 text-[var(--primary)]" />
-                Que tal revisar um parágrafo hoje?
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
+      <FunctionalitiesSection theme={theme} />
 
       <section
         aria-label="Três momentos do trabalho"

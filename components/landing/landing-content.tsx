@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, MoveRight } from "lucide-react";
 import {
-  AnimatePresence,
   motion,
   useMotionTemplate,
   useMotionValueEvent,
@@ -101,10 +100,22 @@ function FunctionalitiesSection({ theme }: { theme: Theme }) {
     offset: ["start start", "end end"],
   });
   const features = [
-    { title: "GPS do TCC" },
-    { title: "Kanban e Roadmap" },
-    { title: "Importação por JSON" },
-    { title: "Lembretes serenos" },
+    {
+      title: "GPS do TCC",
+      description: "Defina o próximo passo do seu TCC com clareza.",
+    },
+    {
+      title: "Kanban e Roadmap",
+      description: "Acompanhe capítulos e etapas em cada fase do trabalho.",
+    },
+    {
+      title: "Importação por JSON",
+      description: "Organize seu roteiro a partir de uma estrutura existente.",
+    },
+    {
+      title: "Lembretes serenos",
+      description: "Receba lembretes gentis no ritmo da sua rotina.",
+    },
   ];
 
   useEffect(() => {
@@ -186,7 +197,7 @@ function FunctionalitiesSection({ theme }: { theme: Theme }) {
     >
       <div
         ref={stageRef}
-        className={`relative flex min-h-[88vh] w-full flex-col justify-center border border-transparent py-24 transition-colors duration-500 ease-out motion-reduce:transition-none sm:py-32 lg:min-h-screen lg:py-8 ${
+        className={`relative flex min-h-[88vh] w-full flex-col justify-center border border-transparent py-24 transition-colors duration-500 ease-out motion-reduce:transition-none sm:py-32 lg:min-h-screen lg:py-0 ${
           prefersReducedMotion ? "" : "lg:sticky lg:top-0 lg:h-screen lg:w-full"
         } ${backgroundClass} ${foregroundClass}`}
       >
@@ -208,10 +219,10 @@ function FunctionalitiesSection({ theme }: { theme: Theme }) {
           </h2>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 items-center gap-10 lg:mt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+        <div className="mt-14 grid grid-cols-1 items-stretch gap-12 lg:mt-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <div
             aria-label="Funcionalidades do Prumo"
-            className="flex flex-col"
+            className="flex h-full flex-col justify-center"
             role="tablist"
             aria-orientation="vertical"
           >
@@ -267,15 +278,36 @@ function FunctionalitiesSection({ theme }: { theme: Theme }) {
                       className="mr-3 h-2 w-2 shrink-0 rounded-full bg-[#178582]"
                     />
                   )}
-                  <span
-                    className={`font-display leading-tight transition-all duration-300 motion-reduce:transition-none ${
-                      isActive
-                        ? "text-3xl sm:text-4xl lg:text-[2.75rem]"
-                        : "text-2xl sm:text-3xl"
-                    }`}
-                  >
-                    {title}
-                  </span>
+                  <div className="min-w-0">
+                    <span
+                      className={`font-display leading-tight transition-all duration-300 motion-reduce:transition-none ${
+                        isActive
+                          ? "text-3xl sm:text-4xl lg:text-[2.75rem]"
+                          : "text-2xl sm:text-3xl"
+                      }`}
+                    >
+                      {title}
+                    </span>
+                    {isActive && (
+                      <motion.p
+                        initial={{
+                          opacity: 0,
+                          y: prefersReducedMotion ? 0 : 6,
+                        }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.2,
+                        }}
+                        className={`mt-2 max-w-[38ch] text-sm sm:text-base ${
+                          hasEnteredViewport
+                            ? "text-[#0A1828]/75"
+                            : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {features[index].description}
+                      </motion.p>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -286,109 +318,131 @@ function FunctionalitiesSection({ theme }: { theme: Theme }) {
             role="tabpanel"
             aria-labelledby={`funcionalidade-tab-${activeIndex}`}
             tabIndex={0}
-            className="rounded-[2rem] bg-[#0A1828] p-9 text-[#F3F5F4] shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#178582] sm:p-12 lg:p-14"
+            className="h-full rounded-[2rem] bg-[#0A1828] p-9 text-[#F3F5F4] shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#178582] sm:p-12 lg:p-14"
           >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeIndex}
-                initial={{
-                  opacity: 0,
-                  y: prefersReducedMotion ? 0 : 12,
-                }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{
-                  opacity: 0,
-                  y: prefersReducedMotion ? 0 : -8,
-                }}
-                transition={{
-                  duration: prefersReducedMotion ? 0 : 0.24,
-                  ease: "easeOut",
-                }}
-                className="flex min-h-[340px] flex-col justify-center sm:min-h-[380px] lg:min-h-[420px]"
-                aria-live="polite"
-              >
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F3F5F4]/60">
-                  {features[activeIndex].title}
-                </p>
+            <motion.div
+              key={activeIndex}
+              initial={{
+                opacity: 0,
+                y: prefersReducedMotion ? 0 : 12,
+              }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.24,
+                ease: "easeOut",
+              }}
+              className="flex min-h-[420px] flex-col justify-between lg:min-h-[460px]"
+              aria-live="polite"
+            >
+                <div className="flex items-start justify-between gap-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F3F5F4]/60">
+                    {features[activeIndex].title.toUpperCase()}
+                  </p>
+                  <span className="rounded-full border border-[#F3F5F4]/10 bg-[#F3F5F4]/5 px-3 py-1 text-right text-xs text-[#F3F5F4]/70">
+                    {activeIndex === 0 && "Foco único · Sem abas"}
+                    {activeIndex === 1 && "3 de 5 capítulos ativos"}
+                    {activeIndex === 2 && "Estrutura instantânea"}
+                    {activeIndex === 3 && "Ritmo sustentável"}
+                  </span>
+                </div>
 
                 {activeIndex === 0 && (
-                  <div className="mt-7">
+                  <div className="my-8">
                     <p className="font-display text-3xl leading-tight sm:text-4xl lg:text-[2.6rem]">
                       Fechar o recorte do capítulo 1
                     </p>
-                    <p className="mt-5 max-w-[42ch] leading-relaxed text-[#F3F5F4]/75">
-                      Uma única prioridade visível por vez, sem abas competindo.
-                    </p>
-                    <p className="mt-5 inline-flex items-center text-sm font-semibold text-[#EAB344]">
-                      Próximo passo →
+                    <p className="mt-4 max-w-[48ch] leading-relaxed text-[#F3F5F4]/75">
+                      Uma única prioridade definida para hoje, conectada ao
+                      objetivo geral do trabalho.
                     </p>
                   </div>
                 )}
 
                 {activeIndex === 1 && (
-                  <div className="mt-8">
-                    <div
-                      aria-label="Progresso dos capítulos"
-                      className="flex h-3 gap-2"
-                      role="img"
-                    >
-                      <motion.span
-                        initial={prefersReducedMotion ? false : { width: 0 }}
-                        animate={{ width: "38%" }}
-                        transition={{
-                          duration: prefersReducedMotion ? 0 : 0.5,
-                          ease: "easeOut",
-                        }}
-                        className="h-full rounded-full bg-[#178582]"
-                      />
-                      <motion.span
-                        initial={prefersReducedMotion ? false : { width: 0 }}
-                        animate={{ width: "34%" }}
-                        transition={{
-                          duration: prefersReducedMotion ? 0 : 0.6,
-                          ease: "easeOut",
-                        }}
-                        className="h-full rounded-full bg-[#EAB344]"
-                      />
-                      <span className="h-full flex-1 rounded-full bg-[#F3F5F4]/20" />
-                    </div>
-                    <p className="mt-5 font-display text-3xl leading-tight sm:text-4xl lg:text-[2.6rem]">
-                      Capítulos em movimento
-                    </p>
-                    <p className="mt-4 leading-relaxed text-[#F3F5F4]/75">
-                      Acompanhe o avanço real sem prazos engessados.
-                    </p>
+                  <div className="my-8 space-y-5">
+                    {[
+                      { label: "A fazer", progress: "28%", color: "bg-[#178582]" },
+                      { label: "Em escrita", progress: "64%", color: "bg-[#EAB344]" },
+                      { label: "Revisado", progress: "88%", color: "bg-[#178582]" },
+                    ].map(({ label, progress, color }) => (
+                      <div key={label}>
+                        <div className="mb-2 flex items-center justify-between text-sm">
+                          <span className="font-medium">{label}</span>
+                          <span className="text-[#F3F5F4]/60">{progress}</span>
+                        </div>
+                        <div
+                          aria-hidden="true"
+                          className="h-2 overflow-hidden rounded-full bg-[#F3F5F4]/10"
+                        >
+                          <motion.div
+                            initial={
+                              prefersReducedMotion ? false : { width: 0 }
+                            }
+                            animate={{ width: progress }}
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.45,
+                              ease: "easeOut",
+                            }}
+                            className={`h-full rounded-full ${color}`}
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
 
                 {activeIndex === 2 && (
-                  <div className="mt-7">
-                    <code className="inline-block rounded-xl bg-[#F3F5F4]/10 px-5 py-4 font-mono text-xl text-[#EAB344] sm:text-2xl">
-                      {"{ etapas: 12 }"}
-                    </code>
-                    <p className="mt-5 max-w-[36ch] leading-relaxed text-[#F3F5F4]/75">
-                      Transforme um roteiro em cronograma organizado em segundos.
-                    </p>
-                  </div>
+                  <pre className="my-8 overflow-x-auto rounded-2xl bg-[#F3F5F4]/[0.08] p-5 font-mono text-sm leading-relaxed text-[#EAB344] sm:text-base">
+                    <code>{`{
+  "projeto": "TCC · Sistemas de Informação",
+  "capitulos": 4,
+  "etapas": 12
+}`}</code>
+                  </pre>
                 )}
 
                 {activeIndex === 3 && (
-                  <div className="mt-7">
-                    <p className="inline-flex items-start gap-4 font-display text-3xl leading-tight sm:text-4xl lg:text-[2.6rem]">
+                  <div className="my-8 rounded-2xl bg-[#F3F5F4]/[0.08] p-5">
+                    <div className="flex items-start gap-4">
                       <Bell
-                        size={26}
+                        size={24}
                         className="mt-1 shrink-0 text-[#EAB344]"
                         aria-hidden="true"
                       />
-                      Que tal revisar um parágrafo hoje?
-                    </p>
-                    <p className="mt-5 leading-relaxed text-[#F3F5F4]/75">
-                      Notificações gentis que respeitam a sua rotina.
-                    </p>
+                      <div>
+                        <p className="font-display text-2xl leading-snug sm:text-3xl">
+                          Que tal revisar um parágrafo hoje?
+                        </p>
+                        <p className="mt-2 text-sm text-[#F3F5F4]/70 sm:text-base">
+                          15 minutos já mantêm o fio da escrita vivo.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
+
+                {activeIndex > 0 && (
+                  <p className="leading-relaxed text-[#F3F5F4]/70">
+                    {activeIndex === 1 &&
+                      "Visualize o avanço real do trabalho sem prazos engessados."}
+                    {activeIndex === 2 &&
+                      "Cole um roteiro estruturado e transforme em cronograma organizado em segundos."}
+                    {activeIndex === 3 &&
+                      "Sem alertas vermelhos de atraso — o plano recalibra junto com a sua rotina."}
+                  </p>
+                )}
+
+                {activeIndex === 0 && (
+                  <div className="flex items-center justify-between gap-4 rounded-2xl bg-[#F3F5F4]/[0.08] p-4">
+                    <span className="text-sm text-[#F3F5F4]/75">
+                      Capítulo 01 · Introdução
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-[#EAB344]">
+                      Próximo passo →
+                    </span>
+                  </div>
+                )}
+            </motion.div>
           </div>
         </div>
         </div>
@@ -798,35 +852,69 @@ export function LandingContent() {
       <FunctionalitiesSection theme={theme} />
 
       <section
-        aria-label="Três momentos do trabalho"
-        className="mx-auto w-full max-w-[1660px] space-y-4 px-5 py-20 sm:space-y-5 sm:px-8 sm:py-28 lg:px-12"
+        aria-label="Seis momentos do trabalho"
+        className="mx-auto w-full max-w-[1660px] space-y-5 px-5 py-20 sm:space-y-6 sm:px-8 sm:py-28 lg:px-12"
       >
-        <div className="grid w-full gap-6 rounded-[2rem] bg-[#0A1828] p-6 text-[#F3F5F4] sm:p-8 xl:grid-cols-[1.45fr_1fr] xl:items-center xl:gap-10">
-          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl">
-            Hoje, um passo já é progresso.
+        <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#0A1828] p-8 text-[#F3F5F4] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
+          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
+            A ideia solta ganha direção.
           </h2>
           <div className="xl:pl-4">
             <p className="font-display text-xl leading-snug sm:text-2xl">
-              Escrever o primeiro parágrafo.
+              Recorte do tema e pergunta norteadora em foco
             </p>
-            <p className="mt-2 text-sm text-[#9FB3C2]">
-              Só este passo por enquanto
+            <p className="mt-2 text-sm text-[#9FB3C2] sm:text-base">
+              Sem folhas em branco intimidadoras
             </p>
           </div>
         </div>
 
-        <div className="grid w-full gap-6 rounded-[2rem] bg-[#178582] p-6 text-[#F3F5F4] sm:p-8 xl:grid-cols-[1.45fr_1fr] xl:items-center xl:gap-10">
-          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl">
-            O plano acompanha a vida real.
+        <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#178582] p-8 text-[#F3F5F4] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
+          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
+            Cada leitura encontra seu lugar.
           </h2>
           <p className="font-display text-xl leading-snug sm:pl-4 sm:text-2xl">
-            Revisão do capítulo 2 <span className="text-[#F3F5F4]/70">→</span>{" "}
-            sexta-feira
+            Fichamentos e citações ligados ao capítulo certo
           </p>
         </div>
 
-        <div className="grid w-full gap-6 rounded-[2rem] bg-[#EAB344] p-6 text-[#0A1828] sm:p-8 xl:grid-cols-[1.45fr_1fr] xl:items-center xl:gap-10">
-          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl">
+        <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#EAB344] p-8 text-[#0A1828] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
+          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
+            Hoje, um passo já é progresso.
+          </h2>
+          <div className="xl:pl-4">
+            <p className="font-display text-xl leading-snug sm:text-2xl">
+              Escrever o primeiro parágrafo · Só este passo por enquanto
+            </p>
+          </div>
+        </div>
+
+        <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#0A1828] p-8 text-[#F3F5F4] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
+          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
+            O plano acompanha a vida real.
+          </h2>
+          <div className="xl:pl-4">
+            <p className="font-display text-xl leading-snug sm:text-2xl">
+              Revisão do capítulo 2 <span className="text-[#F3F5F4]/70">→</span>{" "}
+              sexta-feira
+            </p>
+            <p className="mt-2 text-sm text-[#9FB3C2] sm:text-base">
+              Cronograma que se adapta sem culpa
+            </p>
+          </div>
+        </div>
+
+        <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#178582] p-8 text-[#F3F5F4] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
+          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
+            A escrita ganha ritmo e constância.
+          </h2>
+          <p className="font-display text-xl leading-snug sm:pl-4 sm:text-2xl">
+            De tópicos soltos para páginas estruturadas
+          </p>
+        </div>
+
+        <div className="grid min-h-[140px] w-full gap-6 rounded-[2.25rem] bg-[#EAB344] p-8 text-[#0A1828] sm:min-h-[168px] sm:p-11 lg:px-14 xl:grid-cols-[1.35fr_1fr] xl:items-center xl:gap-12">
+          <h2 className="max-w-3xl font-display text-2xl leading-snug tracking-tight sm:text-3xl lg:text-[2.1rem]">
             O caminho percorrido vira confiança.
           </h2>
           <p className="font-display text-xl leading-snug sm:pl-4 sm:text-2xl">
